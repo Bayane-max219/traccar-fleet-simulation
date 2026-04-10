@@ -1,0 +1,55 @@
+name: gps-project
+
+services:
+
+  # ============================================================
+  # DATABASE — MariaDB (mitovy amin'ny RDS any AWS)
+  # ============================================================
+  db:
+    image: mariadb:10.6
+    container_name: gps-database
+    environment:
+      MYSQL_ROOT_PASSWORD: secret123
+      MYSQL_DATABASE: traccar
+      MYSQL_USER: traccar
+      MYSQL_PASSWORD: traccar
+    volumes:
+      - ./db-data:/var/lib/mysql
+    ports:
+      - "3307:3306"   # 3307 eto fa 3306 efa ampiasain'ny service hafa
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-psecret123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # GPS SERVER — Traccar (mitovy amin'ny EC2 any AWS)
+  # ============================================================
+  traccar:
+    image: traccar/traccar:latest
+    container_name: gps-server
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8082:8082"   # Dashboard Web
+      - "5055:5055"   # OsmAnd Protocol
+      - "5001:5001"   # Teltonika Protocol
+      - "5027:5027"   # JT808 Protocol (China GPS)
+      - "5013:5013"   # GT06 Protocol
+    volumes:
+      - ./traccar-data:/opt/traccar/data
+      - ./logs:/opt/traccar/logs
+    restart: unless-stopped
+
+  # ============================================================
+  # DATABASE ADMIN — Adminer (jerena database amin'ny browser)
+  # ============================================================
+  adminer:
+    image: adminer:latest
+    container_name: gps-adminer
+    ports:
+      - "8083:8080"   # http://localhost:8083
+    restart: unless-stopped

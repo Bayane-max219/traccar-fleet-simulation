@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPS Server Exercise — Miguel Bayane</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+    header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+      padding: 32px 24px;
+      border-bottom: 2px solid #1d4ed8;
+      text-align: center;
+    }
+    header h1 { font-size: 2rem; color: #60a5fa; margin-bottom: 8px; }
+    header p  { color: #94a3b8; font-size: 1rem; }
+
+    /* Progress Bar */
+    #progress-wrap { background: #1e293b; padding: 16px 24px; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #334155; }
+    #progress-label { font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; }
+    #progress-bar-bg { background: #334155; border-radius: 99px; height: 12px; }
+    #progress-bar { background: linear-gradient(90deg, #2563eb, #22d3ee); height: 12px; border-radius: 99px; width: 0%; transition: width 0.4s ease; }
+
+    main { max-width: 900px; margin: 32px auto; padding: 0 20px 60px; }
+
+    .phase {
+      background: #1e293b;
+      border-radius: 12px;
+      margin-bottom: 28px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .phase-header {
+      display: flex; align-items: center; gap: 16px;
+      padding: 20px 24px;
+      background: #162032;
+      border-bottom: 1px solid #334155;
+    }
+    .phase-num {
+      background: #1d4ed8; color: #fff;
+      border-radius: 50%; width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1.1rem; flex-shrink: 0;
+    }
+    .phase-title { flex: 1; }
+    .phase-title h2 { font-size: 1.25rem; color: #60a5fa; }
+    .phase-title p  { font-size: 0.85rem; color: #94a3b8; margin-top: 2px; }
+    .phase-time { background: #0f172a; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; color: #38bdf8; }
+    .phase-body { padding: 24px; }
+
+    .step { margin-bottom: 24px; }
+    .step-label {
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em;
+      color: #38bdf8; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .step h3 { font-size: 1rem; color: #e2e8f0; margin-bottom: 10px; }
+    .step p  { color: #94a3b8; line-height: 1.6; margin-bottom: 10px; }
+
+    pre {
+      background: #0f172a; border: 1px solid #334155;
+      border-radius: 8px; padding: 16px; overflow-x: auto;
+      font-size: 0.82rem; line-height: 1.6; color: #a5f3fc;
+      position: relative;
+    }
+    .copy-btn {
+      position: absolute; top: 8px; right: 8px;
+      background: #1d4ed8; color: #fff; border: none;
+      padding: 4px 10px; border-radius: 6px; font-size: 0.75rem;
+      cursor: pointer; opacity: 0.8;
+    }
+    .copy-btn:hover { opacity: 1; }
+
+    .info-box {
+      background: #1e3a5f; border-left: 4px solid #2563eb;
+      padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0;
+      font-size: 0.88rem; color: #bfdbfe;
+    }
+    .warn-box {
+      background: #451a03; border-left: 4px solid #f97316;
+      padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0;
+      font-size: 0.88rem; color: #fed7aa;
+    }
+    .success-box {
+      background: #052e16; border-left: 4px solid #22c55e;
+      padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0;
+      font-size: 0.88rem; color: #bbf7d0;
+    }
+
+    /* Checklist */
+    .checklist { list-style: none; }
+    .checklist li {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid #1e293b;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist input[type=checkbox] {
+      width: 20px; height: 20px; accent-color: #22c55e;
+      cursor: pointer; flex-shrink: 0; margin-top: 2px;
+    }
+    .checklist label { cursor: pointer; color: #cbd5e1; font-size: 0.9rem; line-height: 1.5; }
+    .checklist input:checked + label { text-decoration: line-through; color: #475569; }
+
+    footer {
+      text-align: center; padding: 32px 24px;
+      background: #1e293b; border-top: 1px solid #334155;
+      color: #475569; font-size: 0.8rem;
+    }
+    footer strong { color: #60a5fa; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>EXERCICE PRATIQUE</h1>
+  <p>GPS Server — Simulation Complète</p>
+  <p style="color:#22d3ee; margin-top:8px; font-weight:600;">Raha vitanao ity exercice ity manontolo — voafehiko ny asa ao amin'ny orinasa GPS</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
+    <span style="background:#052e16;border:1px solid #22c55e;padding:6px 14px;border-radius:8px;font-size:0.8rem;color:#22c55e;">TRACCAR: localhost:8082</span>
+    <span style="background:#052e16;border:1px solid #22c55e;padding:6px 14px;border-radius:8px;font-size:0.8rem;color:#22c55e;">DB ADMIN: localhost:8083</span>
+    <span style="background:#052e16;border:1px solid #22c55e;padding:6px 14px;border-radius:8px;font-size:0.8rem;color:#22c55e;">GPS PORT: 5055</span>
+  </div>
+</header>
+
+<div id="progress-wrap">
+  <div id="progress-label">Progression: <span id="pct">0</span>% (<span id="done">0</span>/<span id="total">0</span> tâches)</div>
+  <div id="progress-bar-bg"><div id="progress-bar"></div></div>
+</div>
+
+<main>
+
+  <!-- ===== PHASE 00 — STATUT ===== -->
+  <div class="phase" style="border-color:#22c55e;">
+    <div class="phase-header" style="background:#052e16;">
+      <div class="phase-num" style="background:#22c55e;">00</div>
+      <div class="phase-title">
+        <h2 style="color:#22c55e;">Efa Ready — Containers Mandeha</h2>
+        <p>Simulation efa configured sy running amin'ny PC-nao</p>
+      </div>
+      <div class="phase-time" style="color:#22c55e;">DONE</div>
+    </div>
+    <div class="phase-body">
+      <div class="success-box" style="font-size:0.9rem;line-height:1.8;">
+        <strong>Ireo efa mandeha:</strong><br>
+        <code>gps-server</code> (Traccar) — <a href="http://localhost:8082" target="_blank" style="color:#22c55e;">http://localhost:8082</a> &nbsp; Login: admin / admin<br>
+        <code>gps-database</code> (MariaDB) — Port 3307 (host) → 3306 (container)<br>
+        <code>gps-adminer</code> (DB Admin UI) — <a href="http://localhost:8083" target="_blank" style="color:#22c55e;">http://localhost:8083</a>
+      </div>
+
+      <div class="step" style="margin-top:16px;">
+        <div class="step-label">CHECK HAINGANA</div>
+        <h3>Raha vao misokatra ny PC — Jereo containers</h3>
+        <pre id="code-00a"><button class="copy-btn" onclick="copyCode('code-00a')">Copy</button><span class="comment"># Jerena raha mandeha containers</span>
+docker ps
+
+<span class="comment"># Raha tsy mipoitra — ampandehanina</span>
+cd C:\gps-project
+docker-compose up -d
+
+<span class="comment"># Check automatique</span>
+python check_status.py</pre>
+      </div>
+
+      <div class="step">
+        <div class="step-label">FILES AO AMIN'NY C:\gps-project</div>
+        <pre style="color:#94a3b8; font-size:0.8rem;"><span class="comment">C:\gps-project\</span>
+├── docker-compose.yml      ← Mampandeha containers (Traccar + MariaDB + Adminer)
+├── simulate_gps.py         ← Mampandeha fiara virtuelle amin'ny Map
+├── check_status.py         ← Manamarina fa miasa ny rehetra
+├── db_queries.sql          ← SQL queries ilaina amin'ny asa
+├── gps_commands.sh         ← Baiko matetika (aliases)
+├── traccar-mariadb.xml     ← Config MariaDB (Production example)
+├── .env.example            ← Variables config (local + AWS)
+├── exercice_gps_server.html← Ity guide ity
+└── sujet_simulation_gps.html← Sujet officiel 100pts</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 01 ===== -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-num">01</div>
+      <div class="phase-title">
+        <h2>Setup ny Tontolo Fiasa</h2>
+        <p>Docker + Folders + Verification</p>
+      </div>
+      <div class="phase-time">⏱ 30 min</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 1.1 — EFA VITA</div>
+        <h3>Folder Structure efa misy</h3>
+        <div class="success-box">✅ Folder <code>C:\gps-project</code> efa misy — traccar-data, db-data, logs ao anatiny</div>
+        <pre id="code-11"><button class="copy-btn" onclick="copyCode('code-11')">Copy</button><span class="comment"># Manamarina fotsiny</span>
+dir C:\gps-project
+docker ps</pre>
+      </div>
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 1.2 — EFA VITA</div>
+        <h3>Docker mandeha</h3>
+        <div class="success-box">✅ Docker 29.x installed sy running — containers 3 miasa</div>
+        <pre id="code-12"><button class="copy-btn" onclick="copyCode('code-12')">Copy</button><span class="comment"># Jerena containers rehetra</span>
+docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+<span class="comment"># Raha misy container tsy miasa</span>
+cd C:\gps-project
+docker-compose up -d</pre>
+        <div class="warn-box">⚠️ Raha misy "Cannot connect to Docker" — sokafy Docker Desktop amin'ny taskbar aloha</div>
+      </div>
+
+      <ul class="checklist">
+        <li><input type="checkbox" id="c1" onchange="updateProgress()"><label for="c1">Folder <code>C:\gps-project</code> misy files rehetra (docker-compose.yml, simulate_gps.py...)</label></li>
+        <li><input type="checkbox" id="c2" onchange="updateProgress()"><label for="c2">Docker Desktop mandeha — <code>docker ps</code> mampiseho containers 3</label></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 02 ===== -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-num">02</div>
+      <div class="phase-title">
+        <h2>Mampandeha GPS Server (Traccar)</h2>
+        <p>Docker Compose + MariaDB + Dashboard</p>
+      </div>
+      <div class="phase-time">⏱ 1h</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 2.1 — EFA VITA</div>
+        <h3>docker-compose.yml efa misy sy miasa</h3>
+        <div class="success-box">✅ docker-compose.yml efa configured — services 3: MariaDB + Traccar + Adminer</div>
+        <p style="margin:8px 0;color:#94a3b8;">Hazavaina: Nahoana no services 3?</p>
+        <pre id="code-21"><button class="copy-btn" onclick="copyCode('code-21')">Copy</button>version: '3.8'
+
+services:
+
+  <span class="comment"># --- DATABASE (mitovy amin'ny RDS an'ilay Pakistanais) ---</span>
+  db:
+    image: mariadb:10.6
+    container_name: gps-database
+    environment:
+      MYSQL_ROOT_PASSWORD: secret123
+      MYSQL_DATABASE: traccar
+      MYSQL_USER: traccar
+      MYSQL_PASSWORD: traccar
+    volumes:
+      - ./db-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    restart: unless-stopped
+
+  <span class="comment"># --- GPS SERVER (mitovy amin'ny EC2 an'ilay Pakistanais) ---</span>
+  traccar:
+    image: traccar/traccar:latest
+    container_name: gps-server
+    depends_on:
+      - db
+    ports:
+      - "8082:8082"   <span class="comment"># Dashboard Web</span>
+      - "5055:5055"   <span class="comment"># GPS Devices Port (OsmAnd)</span>
+      - "5001:5001"   <span class="comment"># Teltonika Protocol</span>
+      - "5027:5027"   <span class="comment"># JT808 Protocol (China GPS)</span>
+    volumes:
+      - ./traccar-data:/opt/traccar/data
+      - ./logs:/opt/traccar/logs
+    restart: unless-stopped</pre>
+      </div>
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 2.2</div>
+        <h3>Ampandehanina ny Server</h3>
+        <pre id="code-22"><button class="copy-btn" onclick="copyCode('code-22')">Copy</button><span class="comment"># Miditra ao amin'ny folder</span>
+cd C:\gps-project
+
+<span class="comment"># Ampandehanina (download + start)</span>
+docker-compose up -d
+
+<span class="comment"># Jerena raha mandeha</span>
+docker ps</pre>
+        <div class="info-box">⏳ Download voalohany = mety 5–10 minitra (Traccar + MariaDB). Andrasina tsara.<br><br>
+Rehefa vita, ny output tokony hahitanao:<br><code>gps-server     Up 2 minutes</code><br><code>gps-database   Up 2 minutes</code></div>
+      </div>
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 2.3</div>
+        <h3>Miditra ny Dashboard</h3>
+        <pre id="code-23"><button class="copy-btn" onclick="copyCode('code-23')">Copy</button>http://localhost:8082
+
+<span class="comment"># Login:</span>
+Username: admin
+Password: admin</pre>
+        <div class="success-box">✅ Raha tonga eo ny Map + Dashboard — GPS Server mandeha ao amin'ny PC-nao!<br>Mitovy tsy misy valaka amin'ny an'ny orinasa ilay izy — samy Traccar + MariaDB</div>
+      </div>
+
+      <ul class="checklist">
+        <li><input type="checkbox" id="c3" onchange="updateProgress()"><label for="c3">docker-compose.yml nosoratako ao <code>C:\gps-project</code></label></li>
+        <li><input type="checkbox" id="c4" onchange="updateProgress()"><label for="c4"><code>docker-compose up -d</code> nahavita — containers roa mipoitra amin'ny <code>docker ps</code></label></li>
+        <li><input type="checkbox" id="c5" onchange="updateProgress()"><label for="c5">Traccar Dashboard mipoitra amin'ny <code>http://localhost:8082</code> — Map hita</label></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 03 ===== -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-num">03</div>
+      <div class="phase-title">
+        <h2>SSH — Miditra ao anatin'ny Server</h2>
+        <p>Linux Commands + Logs + Monitoring</p>
+      </div>
+      <div class="phase-time">⏱ 1h</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 3.1</div>
+        <h3>Miditra ao anatin'ny Container (SSH Simulation)</h3>
+        <p>Ity no mitovy amin'ny SSH an'ny serveur AWS — miditra ao anatin'ny Linux Server:</p>
+        <pre id="code-31"><button class="copy-btn" onclick="copyCode('code-31')">Copy</button><span class="comment"># Miditra ao anatin'ny GPS Server</span>
+docker exec -it gps-server bash
+
+<span class="comment"># Raha tafiditra — hitanao ny prompt miova:</span>
+root@xxxxxxxxxxxx:/#</pre>
+        <div class="info-box">💡 Io prompt io = ianao ao anatin'ny Linux Server izao. Mitovy amin'ny SSH any amin'ny AWS.</div>
+      </div>
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 3.2 — IREO BAIKO ILAINA</div>
+        <h3>Linux Commands fototra — Ataovy tsirairay</h3>
+        <pre id="code-32"><button class="copy-btn" onclick="copyCode('code-32')">Copy</button><span class="comment"># 1. Jerena ny fichiers ao anatin'ny server</span>
+ls -la /opt/traccar/
+
+<span class="comment"># 2. Mamaky logs (important be amin'ny asa)</span>
+tail -f /opt/traccar/logs/tracker-server.log
+
+<span class="comment"># 3. Jerena ny RAM sy CPU ampiasaina</span>
+free -m
+top
+
+<span class="comment"># 4. Jerena ny place SSD</span>
+df -h
+
+<span class="comment"># 5. Jerena ny network connections (GPS devices)</span>
+netstat -tlnp
+
+<span class="comment"># Hivoaka amin'ny container</span>
+exit</pre>
+      </div>
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 3.3</div>
+        <h3>Docker Commands — Fitaovam-piasa isan'andro</h3>
+        <pre id="code-33"><button class="copy-btn" onclick="copyCode('code-33')">Copy</button><span class="comment"># Jerena containers rehetra</span>
+docker ps
+
+<span class="comment"># Mamaky logs an'ny GPS server</span>
+docker logs gps-server --tail 50
+
+<span class="comment"># Mamaky logs live (real-time)</span>
+docker logs gps-server -f
+
+<span class="comment"># Mamerina (restart) ny GPS server</span>
+docker restart gps-server
+
+<span class="comment"># Mijanona ny rehetra</span>
+docker-compose stop
+
+<span class="comment"># Mampandeha indray ny rehetra</span>
+docker-compose start
+
+<span class="comment"># Jerena usage RAM/CPU isaky ny container</span>
+docker stats</pre>
+      </div>
+
+      <ul class="checklist">
+        <li><input type="checkbox" id="c6" onchange="updateProgress()"><label for="c6">Tafiditra SSH (<code>docker exec -it gps-server bash</code>) — prompt miova hita</label></li>
+        <li><input type="checkbox" id="c7" onchange="updateProgress()"><label for="c7">Namaky logs (<code>docker logs gps-server --tail 50</code>) — misy output</label></li>
+        <li><input type="checkbox" id="c8" onchange="updateProgress()"><label for="c8">Nandray <code>docker stats</code> — hita ny RAM/CPU an'ny containers</label></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 04 ===== -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-num">04</div>
+      <div class="phase-title">
+        <h2>Simulation GPS Device (Fiara Virtuelle)</h2>
+        <p>Python Script + GPS Data + Real-time Map</p>
+      </div>
+      <div class="phase-time">⏱ 1h 30min</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 4.1 — ALOHA INDRINDRA</div>
+        <h3>Manampy Device ao amin'ny Traccar Dashboard</h3>
+        <p>Ao amin'ny browser <code>http://localhost:8082</code>:</p>
+        <div class="info-box">
+          Settings → Devices → Add (+)<br><br>
+          <strong>Name:</strong> Fiara-001-Tana<br>
+          <strong>Unique ID:</strong> MIGUEL001 ← tsarovy io<br><br>
+          → Save
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 4.2</div>
+        <h3>Mamorona GPS Simulator — C:\gps-project\simulate_gps.py</h3>
+        <pre id="code-42"><button class="copy-btn" onclick="copyCode('code-42')">Copy</button>import socket
+import time
+import random
+import math
+
+# =============================================
+# GPS SIMULATOR — Fiara mivezivezy Antananarivo
+# Protocole: OsmAnd (Port 5055)
+# =============================================
+
+SERVER_HOST = 'localhost'
+SERVER_PORT = 5055
+DEVICE_ID   = 'MIGUEL001'  # mitovy amin'ny napetraka amin'ny Traccar
+
+# Coordinates Antananarivo (Analakely)
+BASE_LAT = -18.9166
+BASE_LON = 47.5167
+
+def send_position(lat, lon, speed, course):
+    timestamp = int(time.time())
+    url = (
+        f"/?id={DEVICE_ID}"
+        f"&timestamp={timestamp}"
+        f"&lat={lat:.6f}"
+        f"&lon={lon:.6f}"
+        f"&speed={speed}"
+        f"&bearing={course}"
+        f"&altitude=1280"
+        f"&accuracy=5\n"
+    )
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(5)
+        sock.connect((SERVER_HOST, SERVER_PORT))
+        sock.send(url.encode())
+        sock.close()
+        return True
+    except Exception as e:
+        print(f"ERREUR: {e}")
+        return False
+
+def simulate_movement():
+    lat = BASE_LAT
+    lon = BASE_LON
+    angle = 0
+    step  = 0
+
+    print("🚗 GPS Simulator manomboka...")
+    print(f"Mifandray amin'ny server: {SERVER_HOST}:{SERVER_PORT}")
+    print(f"Device ID: {DEVICE_ID}")
+    print("-" * 50)
+
+    while True:
+        if step % 10 == 0:
+            angle = random.uniform(0, 360)
+
+        lat += math.sin(math.radians(angle)) * 0.0008
+        lon += math.cos(math.radians(angle)) * 0.0008
+        speed = random.uniform(20, 60)
+
+        ok = send_position(lat, lon, speed, angle)
+        print(f"{'OK' if ok else 'ERREUR'} [{step:03d}] Lat:{lat:.4f} Lon:{lon:.4f} — {speed:.0f} km/h")
+
+        step += 1
+        time.sleep(3)
+
+if __name__ == '__main__':
+    simulate_movement()</pre>
+      </div>
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 4.3</div>
+        <h3>Ampandehanina ny Simulator</h3>
+        <pre id="code-43"><button class="copy-btn" onclick="copyCode('code-43')">Copy</button><span class="comment"># Terminal vaovao (aza ajanona ny Docker)</span>
+cd C:\gps-project
+python simulate_gps.py</pre>
+        <div class="success-box">✅ Raha mahita fiara mipetraka sy mihetsika amin'ny Map — GPS MANDEHA TOKOA!<br>
+Ity no mitovy amin'ny fiara 219 any amin'ny orinasa — samy protocole mitovy.</div>
+      </div>
+
+      <ul class="checklist">
+        <li><input type="checkbox" id="c9" onchange="updateProgress()"><label for="c9">Device "MIGUEL001" nosoratako ao amin'ny Traccar Dashboard</label></li>
+        <li><input type="checkbox" id="c10" onchange="updateProgress()"><label for="c10"><code>simulate_gps.py</code> mandeha — misy "OK [001]..." mipoitra amin'ny terminal</label></li>
+        <li><input type="checkbox" id="c11" onchange="updateProgress()"><label for="c11">Fiara mipetraka sy mihetsika amin'ny Map amin'ny Traccar Dashboard</label></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== PHASE 05 ===== -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-num">05</div>
+      <div class="phase-title">
+        <h2>Backup + Monitoring + Database</h2>
+        <p>Asa isan'andro ao amin'ny orinasa</p>
+      </div>
+      <div class="phase-time">⏱ 1h</div>
+    </div>
+    <div class="phase-body">
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 5.1 — SAROTSAROTRA BE</div>
+        <h3>Miditra ao amin'ny Database (MariaDB)</h3>
+        <p>Ity no mitovy amin'ny fidirana ao amin'ny RDS an'ny orinasa:</p>
+        <pre id="code-51"><button class="copy-btn" onclick="copyCode('code-51')">Copy</button><span class="comment"># Miditra ao anatin'ny database container</span>
+docker exec -it gps-database bash
+
+<span class="comment"># Miditra MariaDB (ao anatin'ny container — port 3306)</span>
+mysql -u traccar -ptraccar traccar
+
+<span class="comment"># Na avy amin'ny host (port 3307 eto local)</span>
+<span class="comment"># mysql -h 127.0.0.1 -P 3307 -u traccar -ptraccar traccar</span>
+
+<span class="comment"># Na sokafy browser: http://localhost:8083</span>
+<span class="comment"># Server: gps-database | User: traccar | Pass: traccar | DB: traccar</span>
+
+<span class="comment"># SQL Queries ilaina amin'ny asa:</span>
+
+-- Jerena ny devices rehetra (fiara 219)
+SELECT id, name, uniqueid, lastupdate
+FROM tc_devices;
+
+-- Jerena ny positions farany (history GPS)
+SELECT deviceid, latitude, longitude, speed, devicetime
+FROM tc_positions
+ORDER BY devicetime DESC
+LIMIT 20;
+
+-- Hivoaka
+exit
+exit</pre>
+      </div>
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 5.2 — TENA ILAINA</div>
+        <h3>Manao Backup (Snapshot)</h3>
+        <div class="warn-box">⚠️ Ity no zavatra VOALOHANY ataonao amin'ny asa réel — ALOHAN'NY hikitika na inona na inona!</div>
+        <pre id="code-52"><button class="copy-btn" onclick="copyCode('code-52')">Copy</button><span class="comment"># Backup ny Database manontolo</span>
+docker exec gps-database mysqldump -u traccar -ptraccar traccar > backup_gps.sql
+
+<span class="comment"># Manamarina fa vita ny backup</span>
+dir backup_gps.sql
+
+<span class="comment"># Mamaky ny backup (jerena raha misy data)</span>
+type backup_gps.sql | findstr "INSERT"</pre>
+      </div>
+
+      <div class="step">
+        <div class="step-label">ÉTAPE 5.3</div>
+        <h3>Fichier .env — Endriky ny config amin'ny asa réel</h3>
+        <pre id="code-53"><button class="copy-btn" onclick="copyCode('code-53')">Copy</button><span class="comment"># .env — Ity no angatahana amin'ilay Pakistanais</span>
+DB_HOST=rds-endpoint.amazonaws.com
+DB_PORT=3306
+DB_NAME=traccar
+DB_USER=admin
+DB_PASSWORD=xxxxxxxxxxxxxxx
+
+AWS_REGION=eu-west-1
+SERVER_IP=xx.xx.xx.xx
+
+GPS_PORT_TELTONIKA=5001
+GPS_PORT_JT808=5027
+GPS_PORT_OSMAND=5055</pre>
+      </div>
+
+      <ul class="checklist">
+        <li><input type="checkbox" id="c12" onchange="updateProgress()"><label for="c12">Tafiditra ao amin'ny MariaDB (<code>docker exec -it gps-database bash</code>)</label></li>
+        <li><input type="checkbox" id="c13" onchange="updateProgress()"><label for="c13">Nahita ny tables GPS (<code>SHOW TABLES;</code>) — tc_devices, tc_positions hita</label></li>
+        <li><input type="checkbox" id="c14" onchange="updateProgress()"><label for="c14">Backup vita (<code>mysqldump</code>) — fichier <code>backup_gps.sql</code> noforonina</label></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== CHECKLIST FINALE ===== -->
+  <div class="phase">
+    <div class="phase-header">
+      <div class="phase-num" style="background:#22c55e;">✓</div>
+      <div class="phase-title">
+        <h2 style="color:#22c55e;">Checklist Finale — "Efa Vonona"</h2>
+        <p>Tsindrio tsirairay rehefa vitanao</p>
+      </div>
+    </div>
+    <div class="phase-body">
+      <ul class="checklist">
+        <li><input type="checkbox" id="f1" onchange="updateProgress()"><label for="f1">Docker Desktop mandeha (<code>docker ps</code> mipoitra)</label></li>
+        <li><input type="checkbox" id="f2" onchange="updateProgress()"><label for="f2">docker-compose.yml nosoratako sy nampandehaniko</label></li>
+        <li><input type="checkbox" id="f3" onchange="updateProgress()"><label for="f3">Traccar Dashboard mipoitra amin'ny browser (localhost:8082)</label></li>
+        <li><input type="checkbox" id="f4" onchange="updateProgress()"><label for="f4">Tafiditra SSH (docker exec) ao anatin'ny container</label></li>
+        <li><input type="checkbox" id="f5" onchange="updateProgress()"><label for="f5">Mahay mamaky logs (<code>docker logs</code> / <code>tail -f</code>)</label></li>
+        <li><input type="checkbox" id="f6" onchange="updateProgress()"><label for="f6">Python GPS Simulator mandeha — fiara mipetraka amin'ny Map</label></li>
+        <li><input type="checkbox" id="f7" onchange="updateProgress()"><label for="f7">Tafiditra ao amin'ny MariaDB sy nahita ny tables</label></li>
+        <li><input type="checkbox" id="f8" onchange="updateProgress()"><label for="f8">Backup SQL natao (mysqldump)</label></li>
+        <li><input type="checkbox" id="f9" onchange="updateProgress()"><label for="f9">Mahay <code>docker restart</code> / <code>docker stats</code> / <code>docker-compose stop</code></label></li>
+      </ul>
+
+      <div style="margin-top:24px; padding:20px; background:#052e16; border-radius:12px; border:1px solid #22c55e;">
+        <h3 style="color:#22c55e; margin-bottom:12px;">Teny ho lazaina amin'ny PDG</h3>
+        <p style="color:#bbf7d0; line-height:1.7; font-style:italic;">
+          "Andriamatoa PDG, efa nanao simulation aho tamin'ny PC-ko — nampandeha Traccar GPS Server mitovy amin'ny system ao amin'ny orinasa, ary nahavita nanatona azy tamin'ny Docker sy SSH.<br><br>
+          Vonona ny handray ny Passation aho. Nefa mila ireto telo ireto amin'ilay développeur aloha mba ho voaaro ny orinasa:<br>
+          1️⃣ Access Root (email + password) AWS<br>
+          2️⃣ Fichier .env sy SSH Key (.pem)<br>
+          3️⃣ Anarana sy Port an'ny GPS Protocol ampiasaina"
+        </p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <p><strong>Miguel Bayane</strong> — GPS Server Exercise v1.0</p>
+  <p style="margin-top:4px;">Docker ✓ &nbsp; Traccar GPS ✓ &nbsp; Linux SSH ✓ &nbsp; MariaDB ✓</p>
+</footer>
+
+<script>
+  function updateProgress() {
+    const all = document.querySelectorAll('input[type=checkbox]');
+    const checked = document.querySelectorAll('input[type=checkbox]:checked');
+    const pct = Math.round((checked.length / all.length) * 100);
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('pct').textContent = pct;
+    document.getElementById('done').textContent = checked.length;
+    document.getElementById('total').textContent = all.length;
+  }
+
+  function copyCode(id) {
+    const pre = document.getElementById(id);
+    const text = pre.innerText.replace(/^Copy\n/, '');
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = pre.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    });
+  }
+
+  // Init
+  updateProgress();
+</script>
+</body>
+</html>

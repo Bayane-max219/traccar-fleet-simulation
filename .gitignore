@@ -1,0 +1,16 @@
+# Database files (binary — not to be versioned)
+db-data/
+traccar-data/
+logs/
+
+# Environment secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db

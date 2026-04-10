@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sujet Officiel — Simulation GPS Passation</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+      padding: 40px 24px 32px;
+      text-align: center;
+      border-bottom: 2px solid #4f46e5;
+    }
+    .badge {
+      display: inline-block;
+      background: #4f46e5; color: #fff;
+      padding: 4px 14px; border-radius: 99px;
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; margin-bottom: 16px;
+    }
+    header h1 { font-size: 2.4rem; color: #a5b4fc; margin-bottom: 4px; }
+    header h2 { font-size: 1.2rem; color: #818cf8; margin-bottom: 24px; font-weight: 400; }
+
+    .meta-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px; max-width: 700px; margin: 0 auto;
+    }
+    .meta-card {
+      background: rgba(255,255,255,0.06); border-radius: 10px;
+      padding: 14px; text-align: center;
+    }
+    .meta-card .label { font-size: 0.7rem; color: #6366f1; text-transform: uppercase; letter-spacing: 0.08em; }
+    .meta-card .value { font-size: 1.1rem; font-weight: 700; color: #e2e8f0; margin-top: 4px; }
+
+    /* Progress */
+    #progress-wrap { background: #1e293b; padding: 14px 24px; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #334155; }
+    #progress-label { font-size: 0.82rem; color: #94a3b8; margin-bottom: 6px; }
+    #progress-bar-bg { background: #334155; border-radius: 99px; height: 10px; }
+    #progress-bar { background: linear-gradient(90deg, #6366f1, #22d3ee); height: 10px; border-radius: 99px; width: 0%; transition: width 0.4s; }
+    #score-display {
+      float: right; font-size: 0.85rem; color: #a5b4fc; font-weight: 700;
+      margin-top: -22px;
+    }
+
+    main { max-width: 960px; margin: 32px auto; padding: 0 20px 80px; }
+
+    /* Alert */
+    .alert {
+      background: #450a0a; border: 1px solid #dc2626;
+      border-radius: 10px; padding: 16px 20px; margin-bottom: 28px;
+      color: #fecaca; font-size: 0.9rem; line-height: 1.6;
+    }
+
+    /* Stack tech */
+    .tech-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(100px,1fr));
+      gap: 10px; margin: 16px 0 28px;
+    }
+    .tech-card {
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 8px; padding: 12px 8px; text-align: center;
+    }
+    .tech-card .icon { font-size: 1.5rem; }
+    .tech-card .name { font-size: 0.75rem; color: #60a5fa; margin-top: 4px; font-weight: 600; }
+    .tech-card .sub  { font-size: 0.65rem; color: #64748b; margin-top: 2px; }
+
+    /* Partie */
+    .partie {
+      background: #1e293b; border-radius: 12px;
+      margin-bottom: 28px; border: 1px solid #334155; overflow: hidden;
+    }
+    .partie-header {
+      display: flex; align-items: center; gap: 16px;
+      padding: 18px 24px; background: #162032; border-bottom: 1px solid #334155;
+    }
+    .partie-num {
+      background: #4f46e5; color: #fff; border-radius: 8px;
+      padding: 6px 14px; font-weight: 700; font-size: 1rem;
+    }
+    .partie-title { flex: 1; }
+    .partie-title h2 { font-size: 1.15rem; color: #a5b4fc; }
+    .partie-title p  { font-size: 0.82rem; color: #64748b; margin-top: 2px; }
+    .partie-pts {
+      background: #0f172a; border: 1px solid #4f46e5;
+      padding: 6px 12px; border-radius: 8px;
+      font-size: 0.9rem; color: #818cf8; font-weight: 700;
+    }
+    .partie-body { padding: 24px; }
+
+    /* Question */
+    .question {
+      background: #0f172a; border-radius: 10px;
+      padding: 20px; margin-bottom: 20px;
+      border: 1px solid #1e293b;
+    }
+    .question-header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+    }
+    .q-num {
+      background: #312e81; color: #a5b4fc;
+      border-radius: 6px; padding: 3px 10px;
+      font-size: 0.78rem; font-weight: 700;
+    }
+    .q-title { font-size: 1rem; color: #e2e8f0; flex: 1; }
+    .q-pts {
+      background: #1e293b; border: 1px solid #334155;
+      padding: 3px 10px; border-radius: 6px;
+      font-size: 0.78rem; color: #94a3b8;
+    }
+    .question p { color: #94a3b8; line-height: 1.6; margin-bottom: 10px; font-size: 0.9rem; }
+
+    pre {
+      background: #162032; border: 1px solid #1e3a5f;
+      border-radius: 8px; padding: 14px; overflow-x: auto;
+      font-size: 0.8rem; line-height: 1.6; color: #7dd3fc;
+      position: relative; margin: 10px 0;
+    }
+    .copy-btn {
+      position: absolute; top: 6px; right: 6px;
+      background: #4f46e5; color: #fff; border: none;
+      padding: 3px 9px; border-radius: 5px; font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #6366f1; }
+
+    .info-box {
+      background: #1e3a5f; border-left: 4px solid #3b82f6;
+      padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 10px 0;
+      font-size: 0.85rem; color: #bfdbfe; line-height: 1.5;
+    }
+    .warn-box {
+      background: #431407; border-left: 4px solid #f97316;
+      padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 10px 0;
+      font-size: 0.85rem; color: #fed7aa; line-height: 1.5;
+    }
+    .success-box {
+      background: #052e16; border-left: 4px solid #22c55e;
+      padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 10px 0;
+      font-size: 0.85rem; color: #bbf7d0; line-height: 1.5;
+    }
+
+    /* Answer textarea */
+    .answer-wrap { margin-top: 12px; }
+    .answer-wrap label { font-size: 0.78rem; color: #6366f1; text-transform: uppercase; letter-spacing: 0.06em; }
+    textarea {
+      width: 100%; margin-top: 6px;
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 8px; padding: 12px;
+      color: #e2e8f0; font-size: 0.88rem; line-height: 1.5;
+      resize: vertical; min-height: 80px;
+      font-family: inherit;
+    }
+    textarea:focus { outline: none; border-color: #4f46e5; }
+
+    /* Checklist */
+    .checklist { list-style: none; }
+    .checklist li {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 8px 0; border-bottom: 1px solid #1e293b;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .checklist input[type=checkbox] { width: 18px; height: 18px; accent-color: #6366f1; cursor: pointer; flex-shrink: 0; margin-top: 2px; }
+    .checklist label { cursor: pointer; color: #cbd5e1; font-size: 0.87rem; }
+    .checklist input:checked + label { text-decoration: line-through; color: #475569; }
+
+    /* Access table */
+    .access-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 0.85rem; }
+    .access-table th { background: #312e81; color: #a5b4fc; padding: 8px 12px; text-align: left; }
+    .access-table td { padding: 8px 12px; border-bottom: 1px solid #1e293b; color: #94a3b8; }
+    .access-table tr:hover td { background: #1e293b; }
+
+    /* Score panel */
+    #score-panel {
+      background: #1e293b; border-radius: 12px;
+      padding: 28px; margin-bottom: 28px; text-align: center;
+      border: 2px solid #4f46e5;
+    }
+    #score-panel h2 { color: #a5b4fc; margin-bottom: 8px; }
+    #score-number { font-size: 3rem; font-weight: 900; color: #22d3ee; }
+    #score-verdict { margin-top: 8px; font-size: 1rem; }
+
+    footer {
+      text-align: center; padding: 28px;
+      background: #1e293b; border-top: 1px solid #334155;
+      color: #475569; font-size: 0.78rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">SUJET OFFICIEL</div>
+  <h1>SIMULATION PASSATION</h1>
+  <h2>1 JOUR COMPLET — Exercice Complet Développeur GPS Fleet Management</h2>
+  <div class="meta-grid">
+    <div class="meta-card">
+      <div class="label">Candidat</div>
+      <div class="value">Miguel Bayane</div>
+    </div>
+    <div class="meta-card">
+      <div class="label">Duree totale</div>
+      <div class="value">~6 heures</div>
+    </div>
+    <div class="meta-card">
+      <div class="label">Total Points</div>
+      <div class="value">100 points</div>
+    </div>
+    <div class="meta-card">
+      <div class="label">Seuil reussite</div>
+      <div class="value">70 / 100</div>
+    </div>
+  </div>
+</header>
+
+<div id="progress-wrap">
+  <div id="progress-label">Score: <span id="pts-done">0</span>/100 pts — Progression: <span id="pct">0</span>%</div>
+  <div id="score-display" id="score-display"></div>
+  <div id="progress-bar-bg"><div id="progress-bar"></div></div>
+</div>
+
+<main>
+
+  <div class="alert">
+    ⚠️ <strong>OBJECTIF :</strong> Raha vitanao ≥ 70pts — <strong>VOAFEHIKO NY HANDRAY NY PASSATION</strong> — GPS 219 tsy ho tapaka mihintsy<br><br>
+    <strong>Toe-javatra:</strong> Ianao Miguel, développeur Fullstack (Laravel/Docker), dia hanaka ny toeran'ny développeur pakistanais teo aloha tao amin'ny orinasa GPS Fleet eto Antananarivo. Ny système dia mitantana ny position GPS an'ny fiara 219 miparitaka manerana Madagasikara amin'ny fotoana rehetra (real-time).<br><br>
+    <strong>Risiko lehibe:</strong> Raha misy tapahana na diso nandritan'ny passation, tapaka daholo ny GPS 219 — fatiantoka lehibe ho an'ny orinasa.
+  </div>
+
+  <!-- Technologies -->
+  <div class="partie">
+    <div class="partie-header">
+      <div class="partie-num">00</div>
+      <div class="partie-title">
+        <h2>Technologies ilaina — Stack Complet</h2>
+        <p>Ireo techno hahitanao ao amin'ny serveur reel</p>
+      </div>
+    </div>
+    <div class="partie-body">
+      <div class="tech-grid">
+        <div class="tech-card"><div class="icon">🐳</div><div class="name">Docker</div><div class="sub">Hampandehanana server</div></div>
+        <div class="tech-card"><div class="icon">🗺️</div><div class="name">Traccar</div><div class="sub">GPS Fleet Software</div></div>
+        <div class="tech-card"><div class="icon">🐧</div><div class="name">Linux Ubuntu</div><div class="sub">OS an'ny AWS EC2</div></div>
+        <div class="tech-card"><div class="icon">🗄️</div><div class="name">MariaDB</div><div class="sub">Database (RDS)</div></div>
+        <div class="tech-card"><div class="icon">📡</div><div class="name">TCP/UDP</div><div class="sub">GPS Protocol</div></div>
+        <div class="tech-card"><div class="icon">☁️</div><div class="name">AWS EC2/RDS</div><div class="sub">Cloud Server</div></div>
+        <div class="tech-card"><div class="icon">🔑</div><div class="name">SSH</div><div class="sub">Fidirana serveur</div></div>
+        <div class="tech-card"><div class="icon">🐍</div><div class="name">Python</div><div class="sub">GPS Simulator</div></div>
+      </div>
+      <div class="info-box">💡 Ianao efa mahay Docker + Laravel. Ny 80% amin'ity exercice ity dia Docker + Terminal. Ny 20% sisa dia SQL + Python tsotra.</div>
+    </div>
+  </div>
+
+  <!-- PARTIE 01 -->
+  <div class="partie">
+    <div class="partie-header">
+      <div class="partie-num">01</div>
+      <div class="partie-title">
+        <h2>Setup &amp; Infrastructure</h2>
+        <p>Docker · docker-compose · Verification</p>
+      </div>
+      <div class="partie-pts">20 pts · ⏱ 1h</div>
+    </div>
+    <div class="partie-body">
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q1 — THEORIE</span>
+          <span class="q-title">Inona ny fahasamihafana eo amin'ny <code>docker run</code> sy <code>docker-compose up</code>?</span>
+          <span class="q-pts">5 pts</span>
+        </div>
+        <p>Lazao amin'ny teny fohy (2-3 fehezanteny) ary hazavao ny ampiasana ny iray amin'ny GPS system.</p>
+        <div class="answer-wrap">
+          <label>Valinteninao:</label>
+          <textarea placeholder="Soraty eto ny valinteninao..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="5" onchange="updateScore()"><label>Navaliko tsara ny Q1 (docker run vs docker-compose)</label></li>
+        </ul>
+      </div>
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q2 — PRATIKA</span>
+          <span class="q-title">Mamorona docker-compose.yml GPS System mampandeha MariaDB + Traccar</span>
+          <span class="q-pts">10 pts</span>
+        </div>
+        <pre id="c-q2"><button class="copy-btn" onclick="copyCode('c-q2')">Copy</button><span style="color:#6ee7b7"># ATAOVY:</span>
+mkdir C:\gps-project
+cd C:\gps-project
+
+<span style="color:#6ee7b7"># Mamorona docker-compose.yml — ampidiro ireto:</span>
+version: '3.8'
+services:
+  db:
+    image: mariadb:10.6
+    container_name: gps-database
+    environment:
+      MYSQL_ROOT_PASSWORD: secret123
+      MYSQL_DATABASE: traccar
+      MYSQL_USER: traccar
+      MYSQL_PASSWORD: traccar
+    ports: ["3306:3306"]
+    volumes: ["./db-data:/var/lib/mysql"]
+    restart: unless-stopped
+
+  traccar:
+    image: traccar/traccar:latest
+    container_name: gps-server
+    depends_on: [db]
+    ports:
+      - "8082:8082"
+      - "5055:5055"
+      - "5001:5001"
+    volumes: ["./traccar-data:/opt/traccar/data"]
+    restart: unless-stopped
+
+<span style="color:#6ee7b7"># Ampandehanina:</span>
+docker-compose up -d
+
+<span style="color:#6ee7b7"># Manamarina:</span>
+docker ps
+<span style="color:#64748b"># Tokony hahita: gps-server + gps-database — Up X minutes</span></pre>
+        <div class="answer-wrap">
+          <label>Fanontaniana: Inona ny anjara asan'ny <code>depends_on</code> ao amin'ny docker-compose?</label>
+          <textarea placeholder="Valinteninao..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="5" onchange="updateScore()"><label>docker-compose.yml nosoratako — containers roa mipoitra amin'ny docker ps</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="3" onchange="updateScore()"><label>Traccar Dashboard mipoitra amin'ny localhost:8082</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="2" onchange="updateScore()"><label>Navaliko ny fanontaniana momba ny depends_on</label></li>
+        </ul>
+      </div>
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q3 — THEORIE</span>
+          <span class="q-title">Raha maty tampoka ny serveur AWS — ahoana no fomba hampiandehananao azy indray?</span>
+          <span class="q-pts">5 pts</span>
+        </div>
+        <div class="answer-wrap">
+          <label>Valinteninao:</label>
+          <textarea placeholder="Dingana tsirairay..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="5" onchange="updateScore()"><label>Navaliko tsara ny Q3 (restart procedure)</label></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARTIE 02 -->
+  <div class="partie">
+    <div class="partie-header">
+      <div class="partie-num">02</div>
+      <div class="partie-title">
+        <h2>Linux &amp; SSH — Fidirana ao amin'ny Serveur</h2>
+        <p>Terminal · Baiko Linux · Logs · Config files</p>
+      </div>
+      <div class="partie-pts">20 pts · ⏱ 1h</div>
+    </div>
+    <div class="partie-body">
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q4 — PRATIKA</span>
+          <span class="q-title">Miditra SSH ao amin'ny Container — Simulation AWS</span>
+          <span class="q-pts">8 pts</span>
+        </div>
+        <p>Amin'ny asa reel, SSH no ampiasaina hidirana ao amin'ny EC2. Eto, docker exec mitovy tanteraka amin'izany.</p>
+        <pre id="c-q4"><button class="copy-btn" onclick="copyCode('c-q4')">Copy</button><span style="color:#6ee7b7"># Miditra ao anatin'ny GPS Server</span>
+docker exec -it gps-server bash
+
+<span style="color:#6ee7b7"># Raha tafiditra, ataovy tsirairay:</span>
+ls -la /opt/traccar/
+ls -la /opt/traccar/data/
+cat /opt/traccar/conf/traccar.xml
+tail -50 /opt/traccar/logs/tracker-server.log
+exit</pre>
+        <div class="answer-wrap">
+          <label>Soraty ny baiko SSH feno ampiasaina hidirana amin'ny AWS EC2 reel avy amin'ny Windows PC:</label>
+          <textarea placeholder="ssh -i ..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="4" onchange="updateScore()"><label>Tafiditra ao anatin'ny container — prompt Linux hita (root@...)</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="2" onchange="updateScore()"><label>Nahita ny fichier traccar.xml</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="2" onchange="updateScore()"><label>Nasoraty ny baiko SSH reel (ssh -i fichier.pem ubuntu@IP)</label></li>
+        </ul>
+      </div>
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q5 — LOGS</span>
+          <span class="q-title">Mamaky Logs — Fahaizana lehibe indrindra amin'ny asa</span>
+          <span class="q-pts">7 pts</span>
+        </div>
+        <p>Raha misy GPS tapaka hariva, ny logs no jerena VOALOHANY.</p>
+        <pre id="c-q5"><button class="copy-btn" onclick="copyCode('c-q5')">Copy</button><span style="color:#6ee7b7"># 1. Logs farany 50</span>
+docker logs gps-server --tail 50
+
+<span style="color:#6ee7b7"># 2. Logs live (real-time)</span>
+docker logs gps-server -f
+
+<span style="color:#6ee7b7"># 3. Usage CPU/RAM</span>
+docker stats --no-stream</pre>
+        <div class="answer-wrap">
+          <label>Inona ny hevitr'ireto messages ireto raha hita amin'ny logs?</label>
+          <textarea placeholder="INFO [ConnectionManager] - Connected: 123456789&#10;WARN [ConnectionManager] - Disconnected: 987654321&#10;ERROR [ServerManager] - Port 5055 already in use&#10;&#10;Valinteninao..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="3" onchange="updateScore()"><label>Nandray ny logs (docker logs gps-server --tail 50) — misy output</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="4" onchange="updateScore()"><label>Navaliko tsara ny hevitry ny messages logs 3 ireo</label></li>
+        </ul>
+      </div>
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q6 — THEORIE</span>
+          <span class="q-title">GPS tapaka nefa mandeha tsara ny container — Antony 3 mety ho izy</span>
+          <span class="q-pts">5 pts</span>
+        </div>
+        <div class="answer-wrap">
+          <label>Antony 3 mety:</label>
+          <textarea placeholder="1. ...&#10;2. ...&#10;3. ..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="5" onchange="updateScore()"><label>Navaliko ny antony 3 (firewall, port, config device)</label></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARTIE 03 -->
+  <div class="partie">
+    <div class="partie-header">
+      <div class="partie-num">03</div>
+      <div class="partie-title">
+        <h2>GPS Protocol &amp; Traccar — Fo ny Systeme</h2>
+        <p>TCP · OsmAnd · API · Python Simulator</p>
+      </div>
+      <div class="partie-pts">30 pts · ⏱ 1h30</div>
+    </div>
+    <div class="partie-body">
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q7 — THEORIE</span>
+          <span class="q-title">Hazavao ny lojikan'ny GPS System manontolo</span>
+          <span class="q-pts">8 pts</span>
+        </div>
+        <div class="info-box">
+          [ Boaty GPS ao anaty Fiara ]<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↓ mandefa isaky ny X segondra<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;Protocol TCP (Port 5055)<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+          [ Traccar Server — EC2 AWS ]<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↓ mitahiry<br>
+          &nbsp;[ Database MariaDB — RDS ]<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↓ mampiseho<br>
+          [ Dashboard Web — Browser ]
+        </div>
+        <div class="answer-wrap">
+          <label>Hazavao amin'ny teny fohy ny lojikan'ny flow GPS manontolo:</label>
+          <textarea placeholder="Ny boaty GPS ao anaty fiara dia..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="8" onchange="updateScore()"><label>Navaliko tsara ny flow GPS (Device → Server → DB → Dashboard)</label></li>
+        </ul>
+      </div>
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q8 — PRATIKA GOAVANA</span>
+          <span class="q-title">Mampandeha GPS Simulator — Fiara Virtuelle amin'ny Map</span>
+          <span class="q-pts">15 pts</span>
+        </div>
+        <div class="warn-box">Ity no fanamarinana fa mandeha tsara ny server. Raha mahita fiara mihetsika amin'ny Map — VITA. Ity no tena fepetra!</div>
+
+        <p style="margin-bottom:8px;"><strong>ÉTAPE A — Manampy Device amin'ny Traccar:</strong></p>
+        <div class="info-box">
+          http://localhost:8082 → Login: admin / admin<br>
+          Settings → Devices → Add (+)<br>
+          Name: <strong>Fiara-TEST-001</strong><br>
+          Unique ID: <strong>MIGUEL001</strong><br>
+          → Save
+        </div>
+
+        <p style="margin-bottom:8px; margin-top:12px;"><strong>ÉTAPE B — Mamorona C:\gps-project\simulate_gps.py:</strong></p>
+        <pre id="c-q8"><button class="copy-btn" onclick="copyCode('c-q8')">Copy</button>import socket, time, random, math
+
+SERVER = 'localhost'
+PORT   = 5055
+DEV_ID = 'MIGUEL001'
+LAT, LON = -18.9166, 47.5167  <span style="color:#64748b"># Antananarivo</span>
+
+def send(lat, lon, speed, angle):
+    ts  = int(time.time())
+    msg = (
+        f"/?id={DEV_ID}&timestamp={ts}"
+        f"&lat={lat:.6f}&lon={lon:.6f}"
+        f"&speed={speed:.1f}&bearing={angle:.1f}"
+        f"&altitude=1280&accuracy=5\n"
+    )
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(5); s.connect((SERVER, PORT))
+        s.send(msg.encode()); s.close(); return True
+    except Exception as e:
+        print(f"ERREUR: {e}"); return False
+
+angle = step = 0
+print("GPS Simulator — Antananarivo")
+while True:
+    if step % 10 == 0: angle = random.uniform(0, 360)
+    LAT += math.sin(math.radians(angle)) * 0.001
+    LON += math.cos(math.radians(angle)) * 0.001
+    spd  = random.uniform(20, 60)
+    ok   = send(LAT, LON, spd, angle)
+    print(f"{'OK' if ok else 'ERR'} [{step:03d}] {LAT:.4f},{LON:.4f} — {spd:.0f}km/h")
+    step += 1; time.sleep(3)</pre>
+
+        <pre id="c-q8b"><button class="copy-btn" onclick="copyCode('c-q8b')">Copy</button><span style="color:#6ee7b7"># Terminal vaovao — aza ajanona Docker</span>
+cd C:\gps-project
+python simulate_gps.py</pre>
+
+        <div class="success-box">✅ Raha mahita OK [001] ... + fiara mipetraka amin'ny Map — vitanao ny tena hataonao amin'ny fiara 219 reel!</div>
+        <div class="answer-wrap">
+          <label>Fanontaniana: Inona ny fiovana 1 tokony hataonao amin'ity code ity mba hampifandrasina amin'ny serveur AWS reel?</label>
+          <textarea placeholder="Valinteninao..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="3" onchange="updateScore()"><label>Device "MIGUEL001" nosoratako ao amin'ny Traccar</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="5" onchange="updateScore()"><label>simulate_gps.py mandeha — misy "OK [001]..." mipoitra</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="5" onchange="updateScore()"><label>Fiara mipetraka sy mihetsika amin'ny Map (Traccar Dashboard)</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="2" onchange="updateScore()"><label>Navaliko ny fanontaniana (localhost → AWS IP)</label></li>
+        </ul>
+      </div>
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q9 — API</span>
+          <span class="q-title">Traccar REST API — Mamaky données GPS amin'ny Laravel</span>
+          <span class="q-pts">7 pts</span>
+        </div>
+        <p>Ireto ny fanontaniana tena apetraka amin'ilay Pakistanais nandritra ny passation:</p>
+        <pre id="c-q9"><button class="copy-btn" onclick="copyCode('c-q9')">Copy</button><span style="color:#6ee7b7"># Test amin'ny browser na Postman:</span>
+GET http://localhost:8082/api/positions
+Authorization: Basic YWRtaW46YWRtaW4=
+
+<span style="color:#64748b"># Jereo ny response — inona no hitanao?</span></pre>
+        <div class="answer-wrap">
+          <label>Valio ireto 4 fanontaniana ireto:</label>
+          <textarea rows="6" placeholder="1. Traccar API mipetraka amin'ny port inona?&#10;2. Endpoint hahafahana mamaky positions rehetra?&#10;3. Authentication karazana inona — Basic Auth sa Token?&#10;4. Format famaliany — JSON sa XML?"></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="7" onchange="updateScore()"><label>Navaliko ny fanontaniana API 4 (port 8082, /api/positions, Basic Auth, JSON)</label></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARTIE 04 -->
+  <div class="partie">
+    <div class="partie-header">
+      <div class="partie-num">04</div>
+      <div class="partie-title">
+        <h2>Database — MariaDB &amp; Backup</h2>
+        <p>SQL · mysqldump · Restore · Tables GPS</p>
+      </div>
+      <div class="partie-pts">20 pts · ⏱ 1h</div>
+    </div>
+    <div class="partie-body">
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q10 — PRATIKA SQL</span>
+          <span class="q-title">Miditra MariaDB — Jerena ny tables GPS reelles</span>
+          <span class="q-pts">8 pts</span>
+        </div>
+        <pre id="c-q10"><button class="copy-btn" onclick="copyCode('c-q10')">Copy</button><span style="color:#6ee7b7"># Miditra ao anatin'ny container</span>
+docker exec -it gps-database bash
+mysql -u traccar -ptraccar traccar
+
+<span style="color:#6ee7b7">-- QUERIES ATAOVY:</span>
+
+-- 1. Tables rehetra
+SHOW TABLES;
+
+-- 2. Fiara rehetra
+SELECT id, name, uniqueid, lastupdate FROM tc_devices;
+
+-- 3. Positions farany 10
+SELECT deviceid, latitude, longitude, speed, devicetime
+FROM tc_positions ORDER BY devicetime DESC LIMIT 10;
+
+-- 4. Firy ny positions ao anatin'ny database?
+SELECT COUNT(*) FROM tc_positions;
+
+exit
+exit</pre>
+        <div class="answer-wrap">
+          <label>Soraty ny tables 3 lehibe hitanao sy ny anjara asan'ny tsirairay:</label>
+          <textarea placeholder="tc_devices — ...&#10;tc_positions — ...&#10;tc_events — ..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="3" onchange="updateScore()"><label>Tafiditra ao amin'ny MariaDB — SHOW TABLES; nahita output</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="3" onchange="updateScore()"><label>SELECT nahita ny device MIGUEL001 ao amin'ny tc_devices</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="2" onchange="updateScore()"><label>Navaliko ny tables 3 sy anjara asany</label></li>
+        </ul>
+      </div>
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q11 — BACKUP VOALOHANY</span>
+          <span class="q-title">Manao Backup sy Restore — Asa #1 alohan'ny sisa rehetra</span>
+          <span class="q-pts">8 pts</span>
+        </div>
+        <div class="warn-box">⚠️ Ity no zavatra VOALOHANY ataonao rehefa azonao ny access amin'ny asa reel — ALOHAN'NY hikitika na inona na inona.</div>
+        <pre id="c-q11"><button class="copy-btn" onclick="copyCode('c-q11')">Copy</button><span style="color:#6ee7b7"># BACKUP ny database manontolo</span>
+docker exec gps-database mysqldump -u traccar -ptraccar traccar > backup_GPS.sql
+
+<span style="color:#6ee7b7"># Manamarina fa vita</span>
+dir backup_GPS.sql
+
+<span style="color:#6ee7b7"># RESTORE raha misy olana</span>
+docker exec -i gps-database mysql -u traccar -ptraccar traccar &lt; backup_GPS.sql</pre>
+        <div class="answer-wrap">
+          <label>Fanontaniana: Mitranga inona marina raha tsy nanao Backup ianao ary misy diso tamin'ny sikitika ny serveur?</label>
+          <textarea placeholder="Valinteninao..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="5" onchange="updateScore()"><label>mysqldump vita — fichier backup_GPS.sql noforonina</label></li>
+          <li><input type="checkbox" class="pts-check" data-pts="3" onchange="updateScore()"><label>Navaliko ny antony ilaina ny backup</label></li>
+        </ul>
+      </div>
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q12 — SQL AVANCEE</span>
+          <span class="q-title">Fafana données GPS taloha noho ny 6 volana</span>
+          <span class="q-pts">4 pts</span>
+        </div>
+        <p>Raha feno ny database (fiara 219 × isan'andro × taona = millions de rows), ahoana no fafana ny taloha?</p>
+        <div class="answer-wrap">
+          <label>Soraty ny SQL Query:</label>
+          <textarea placeholder="DELETE FROM tc_positions WHERE ..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="4" onchange="updateScore()"><label>Nasoratako tsara ny SQL Query fafana positions taloha</label></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARTIE 05 -->
+  <div class="partie">
+    <div class="partie-header">
+      <div class="partie-num">05</div>
+      <div class="partie-title">
+        <h2>Passation Technique — Handover Complet</h2>
+        <p>Access · Checklist · Plan andro voalohany</p>
+      </div>
+      <div class="partie-pts">10 pts · ⏱ 30min</div>
+    </div>
+    <div class="partie-body">
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q13 — ACCESS</span>
+          <span class="q-title">Access rehetra tsy maintsy angatahana amin'ilay Pakistanais alohan'ny nialany</span>
+          <span class="q-pts">5 pts</span>
+        </div>
+        <p>Tsirairay amin'ireto — raha tsy anananao ny iray, mbola ny "otage"-ny ianao:</p>
+        <table class="access-table">
+          <tr><th>#</th><th>Access ilaina</th><th>Nahazoako ✓</th></tr>
+          <tr><td>1</td><td>AWS Root Email + Password + MFA</td><td><input type="checkbox" class="pts-check" data-pts="0" onchange="updateScore()"></td></tr>
+          <tr><td>2</td><td>SSH Key fichier (.pem) + Public IP an'ny EC2</td><td><input type="checkbox" class="pts-check" data-pts="0" onchange="updateScore()"></td></tr>
+          <tr><td>3</td><td>Fichier .env (Database credentials + secrets)</td><td><input type="checkbox" class="pts-check" data-pts="0" onchange="updateScore()"></td></tr>
+          <tr><td>4</td><td>Port GPS ampiasaina (5055? 5001? 5027?)</td><td><input type="checkbox" class="pts-check" data-pts="0" onchange="updateScore()"></td></tr>
+          <tr><td>5</td><td>Modely GPS device (Teltonika? Coban? sns.)</td><td><input type="checkbox" class="pts-check" data-pts="0" onchange="updateScore()"></td></tr>
+          <tr><td>6</td><td>GitHub/GitLab link na Code Source zip</td><td><input type="checkbox" class="pts-check" data-pts="0" onchange="updateScore()"></td></tr>
+        </table>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="5" onchange="updateScore()"><label>Nasoratako ny access rehetra ilaina amin'ny passation</label></li>
+        </ul>
+      </div>
+
+      <div class="question">
+        <div class="question-header">
+          <span class="q-num">Q14 — PLAN</span>
+          <span class="q-title">Plan andro voalohany tsy misy tapaka GPS</span>
+          <span class="q-pts">5 pts</span>
+        </div>
+        <div class="answer-wrap">
+          <label>Soraty ny dingana 5 ataonao amin'ny andro voalohany (Priority order):</label>
+          <textarea rows="8" placeholder="1. (Voalohany indrindra — alohan'ny hafa rehetra)&#10;2. ...&#10;3. ...&#10;4. ...&#10;5. ..."></textarea>
+        </div>
+        <ul class="checklist" style="margin-top:10px;">
+          <li><input type="checkbox" class="pts-check" data-pts="5" onchange="updateScore()"><label>Nasoratako ny plan andro voalohany misy dingana 5 (Backup → Verify → Monitor → ...)</label></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORE PANEL -->
+  <div id="score-panel">
+    <h2>Score Anao</h2>
+    <div id="score-number">0 / 100</div>
+    <div id="score-verdict" style="color:#64748b;">Manomboka ny exercice...</div>
+    <div style="margin-top:16px; font-size:0.82rem; color:#475569;">
+      Seuil reussite: 70 points &nbsp;|&nbsp; Vonona hihaona amin'ny PDG: ≥ 70pts
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <p>Miguel Bayane Singcol — GPS Server Simulation Passation v1.0</p>
+  <p style="margin-top:4px;">Docker ✓ &nbsp; Traccar ✓ &nbsp; Linux SSH ✓ &nbsp; MariaDB ✓ &nbsp; Python ✓</p>
+</footer>
+
+<script>
+  let totalPts = 0;
+
+  function updateScore() {
+    const all   = document.querySelectorAll('.pts-check');
+    const total = document.querySelectorAll('input[type=checkbox]');
+    let score   = 0;
+
+    all.forEach(cb => {
+      if (cb.checked) score += parseInt(cb.dataset.pts || 0);
+    });
+
+    totalPts = score;
+    document.getElementById('score-number').textContent = score + ' / 100';
+
+    const checked = document.querySelectorAll('input[type=checkbox]:checked').length;
+    const pct = Math.round((checked / total.length) * 100);
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('pct').textContent = pct;
+    document.getElementById('pts-done').textContent = score;
+
+    const verdict = document.getElementById('score-verdict');
+    if (score >= 90) {
+      verdict.style.color = '#22c55e';
+      verdict.textContent = 'EXCELLENT — Vonona tsara be hihaona amin'ny PDG!';
+      document.getElementById('score-number').style.color = '#22c55e';
+    } else if (score >= 70) {
+      verdict.style.color = '#a3e635';
+      verdict.textContent = 'VONONA — Mety haneka ny passation ianao!';
+      document.getElementById('score-number').style.color = '#a3e635';
+    } else if (score >= 50) {
+      verdict.style.color = '#fbbf24';
+      verdict.textContent = 'Mila fanamarinana kely — manohy ny exercice';
+      document.getElementById('score-number').style.color = '#fbbf24';
+    } else {
+      verdict.style.color = '#f87171';
+      verdict.textContent = 'Manomboka ny exercice — vitanao izao!';
+      document.getElementById('score-number').style.color = '#22d3ee';
+    }
+  }
+
+  function copyCode(id) {
+    const pre = document.getElementById(id);
+    const text = pre.innerText.replace(/^Copy\n/, '');
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = pre.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    });
+  }
+
+  updateScore();
+</script>
+</body>
+</html>

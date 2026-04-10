@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE properties SYSTEM 'http://java.sun.com/dtd/properties.dtd'>
+<properties>
+
+    <!--
+    =====================================================================
+    TRACCAR — Configuration MariaDB (Production)
+    =====================================================================
+    Ity no config ilaina amin'ny asa REEL (AWS/Production).
+    Ny simulation local dia mampiasa H2 (embedded) — ampy tsara.
+
+    Fampiasana:
+    1. Copy ity file ity ho /opt/traccar/conf/traccar.xml
+    2. Restart: docker restart gps-server
+    =====================================================================
+    -->
+
+    <!-- DATABASE MariaDB (AWS RDS) -->
+    <entry key='database.driver'>com.mysql.cj.jdbc.Driver</entry>
+    <entry key='database.url'>jdbc:mysql://gps-database:3306/traccar?serverTimezone=UTC&amp;allowPublicKeyRetrieval=true&amp;useSSL=false</entry>
+    <entry key='database.user'>traccar</entry>
+    <entry key='database.password'>traccar</entry>
+
+    <!--
+    PRODUCTION (AWS RDS) — Soloina:
+    <entry key='database.url'>jdbc:mysql://rds-endpoint.eu-west-1.rds.amazonaws.com:3306/traccar?serverTimezone=UTC</entry>
+    <entry key='database.user'>admin</entry>
+    <entry key='database.password'>XXXXXXXXXX</entry>
+    -->
+
+    <!-- GPS Protocols -->
+    <!-- Port 5055 = OsmAnd (fampiasana amin'ny simulator) -->
+    <!-- Port 5001 = Teltonika (GPS device matetika eto Madagascar) -->
+    <!-- Port 5027 = JT808 (China GPS device) -->
+
+    <!-- Web Interface -->
+    <entry key='web.port'>8082</entry>
+
+</properties>
